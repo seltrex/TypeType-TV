@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -83,11 +83,6 @@ fun PlayerContent(
     val preferences = setup.preferences
     val next = queue.firstOrNull()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.pause() }
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
     val state = rememberPlayerUiState(player, handle.isRecording, liveOverSabr = handle.isLive && !handle.adaptsInPlace)
     val session = remember(player) { PlayerSession(player, state, startWithControls) }
     RemotePlaybackEffect(player, state, session, video)
@@ -159,7 +154,10 @@ fun PlayerContent(
     Box(
         // The window has no background of its own; with the chat column the picture is letterboxed, and the
         // strips around it would otherwise keep whatever was drawn there before (the hidden controls).
+        // Counted by Compose: when the next video opens, its player is there before this one leaves, and a plain
+        // view.keepScreenOn = false from the one leaving would let the TV fall asleep during the next video.
         modifier = modifier
+            .keepScreenOn()
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(root)
